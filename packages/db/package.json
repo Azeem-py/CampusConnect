@@ -6,8 +6,9 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "generate": "prisma generate",
-    "build": "prisma generate && tsc",
-    "dev": "prisma generate --watch"
+    "build": "node init && prisma generate && tsc",
+    "dev": "node init && prisma generate --watch",
+    "seed:institutions": "tsx prisma/seed-institutions.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0"
