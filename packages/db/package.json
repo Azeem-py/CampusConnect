@@ -6,14 +6,16 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "generate": "prisma generate",
-    "build": "prisma generate && tsc",
-    "dev": "prisma generate --watch",
+    "build": "node init && prisma generate && tsc",
+    "dev": "node init && prisma generate --watch",
     "seed:institutions": "tsx prisma/seed-institutions.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
+    "bcryptjs": "^3.0.3",
     "prisma": "^6.0.0"
   }
 }
