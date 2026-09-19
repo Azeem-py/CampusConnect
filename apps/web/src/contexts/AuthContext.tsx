@@ -1,5 +1,6 @@
 import { createContext, useContext, useCallback, type ReactNode } from "react"
 import { useCurrentUser, useLogin, useSignup, useLogout, type User } from "../services/auth"
+import { hasAuthSession } from "../services/auth-guard"
 
 interface SignUpData {
   name: string
@@ -55,18 +56,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logoutMutation.mutate()
   }, [logoutMutation])
 
+  const effectiveLoading = hasAuthSession() && isLoading
+
   return (
     <AuthContext.Provider
       value={{
         user: user ?? null,
         isAuthenticated: !!user,
-        isLoading,
+        isLoading: effectiveLoading,
         login,
         signup,
         logout,
       }}
     >
-      {isLoading ? (
+      {effectiveLoading ? (
         <div className="min-h-screen flex items-center justify-center bg-surface">
           <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>

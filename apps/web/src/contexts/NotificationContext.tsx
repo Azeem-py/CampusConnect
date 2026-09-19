@@ -25,7 +25,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [socket, setSocket] = useState<Socket | null>(null);
   const [connected, setConnected] = useState(false);
-  const { data: polledCount } = useUnreadCount();
+  const { data: polledCount } = useUnreadCount({ enabled: !!user });
 
   const unreadCount = polledCount?.count ?? 0;
 

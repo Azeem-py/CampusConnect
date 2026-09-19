@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
+import { hasAuthSession } from './auth-guard';
 
 export interface NotificationActor {
   id: string;
@@ -55,14 +56,17 @@ export function useNotifications(
   });
 }
 
-export function useUnreadCount() {
+export function useUnreadCount(options?: { enabled?: boolean }) {
+  const isEnabled = (options?.enabled ?? true) && hasAuthSession();
+
   return useQuery<{ count: number }>({
     queryKey: UNREAD_KEY,
     queryFn: async () => {
       const { data } = await api.get('/notifications/unread-count');
       return data;
     },
-    refetchInterval: 30_000,
+    refetchInterval: isEnabled ? 30_000 : false,
+    enabled: isEnabled,
   });
 }
 

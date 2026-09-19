@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
+import { hasAuthSession, setAuthSession, clearAuthSession } from './auth-guard';
 
 interface SignUpData {
   name: string;
@@ -61,12 +62,15 @@ export interface User {
 const CURRENT_USER_KEY = ['currentUser'];
 
 export function useCurrentUser() {
+  const isAuth = hasAuthSession();
+
   return useQuery<User>({
     queryKey: CURRENT_USER_KEY,
     queryFn: async () => {
       const { data } = await api.get('/users/me');
       return data;
     },
+    enabled: isAuth,
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
@@ -81,6 +85,7 @@ export function useSignup() {
       return data.user as User;
     },
     onSuccess: (user) => {
+      setAuthSession();
       queryClient.setQueryData(CURRENT_USER_KEY, user);
     },
   });
@@ -95,6 +100,7 @@ export function useLogin() {
       return data.user as User;
     },
     onSuccess: (user) => {
+      setAuthSession();
       queryClient.setQueryData(CURRENT_USER_KEY, user);
     },
   });
@@ -105,10 +111,18 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: async () => {
+      clearAuthSession();
       await api.post('/auth/logout');
     },
     onSuccess: () => {
+      clearAuthSession();
       queryClient.setQueryData(CURRENT_USER_KEY, null);
+      queryClient.clear();
+    },
+    onError: () => {
+      clearAuthSession();
+      queryClient.setQueryData(CURRENT_USER_KEY, null);
+      queryClient.clear();
     },
   });
 }
@@ -219,7 +233,7 @@ export function useFollowUser() {
       const { data } = await api.post(`/users/${followingId}/follow`);
       return data as User;
     },
-    onSuccess: (updatedUser, _followingId) => {
+    onSuccess: (updatedUser) => {
       queryClient.setQueryData(CURRENT_USER_KEY, updatedUser);
       queryClient.invalidateQueries({ queryKey: ['userProfile'] });
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });
@@ -236,7 +250,7 @@ export function useUnfollowUser() {
       const { data } = await api.post(`/users/${followingId}/unfollow`);
       return data as User;
     },
-    onSuccess: (updatedUser, _followingId) => {
+    onSuccess: (updatedUser) => {
       queryClient.setQueryData(CURRENT_USER_KEY, updatedUser);
       queryClient.invalidateQueries({ queryKey: ['userProfile'] });
       queryClient.invalidateQueries({ queryKey: ['currentUser'] });

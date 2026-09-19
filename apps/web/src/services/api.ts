@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { hasAuthSession, clearAuthSession, isPublicEndpoint } from './auth-guard';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '/api/v1';
 
@@ -19,12 +20,44 @@ function addRefreshSubscriber(cb: (token: string) => void) {
   refreshSubscribers.push(cb);
 }
 
+// Client-side Auth Guard: intercept requests before they leave the browser
+api.interceptors.request.use(
+  (config) => {
+    // Public endpoints are always allowed
+    if (isPublicEndpoint(config.url)) {
+      return config;
+    }
+
+    // Block non-public requests if the user is not authenticated
+    if (!hasAuthSession()) {
+      return Promise.reject(
+        new axios.CanceledError('Request blocked by ClientAuthGuard: User is not authenticated'),
+      );
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
+
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
+    // If request was blocked by ClientAuthGuard, reject cleanly without retry
+    if (axios.isCancel(error)) {
+      return Promise.reject(error);
+    }
+
     const original = error.config;
 
-    if (error.response?.status !== 401 || original._retry) {
+    // Do not attempt refresh on public auth endpoints or retried requests
+    if (
+      error.response?.status !== 401 ||
+      original?._retry ||
+      original?.url?.includes('/auth/login') ||
+      original?.url?.includes('/auth/signup') ||
+      original?.url?.includes('/auth/refresh')
+    ) {
       return Promise.reject(error);
     }
 
@@ -36,7 +69,9 @@ api.interceptors.response.use(
       });
     }
 
-    original._retry = true;
+    if (original) {
+      original._retry = true;
+    }
     isRefreshing = true;
 
     try {
@@ -53,7 +88,9 @@ api.interceptors.response.use(
     } catch (refreshError) {
       isRefreshing = false;
       refreshSubscribers = [];
+      clearAuthSession();
       return Promise.reject(refreshError);
     }
   },
 );
+
